@@ -4,6 +4,6 @@ Un jeu pour s'entraîner à projeter un culte avec VideoPsalm, sans risque : cha
 
 **Jouer :** https://transfo1919.github.io/formation-projection-web/
 
-Marche sur ordinateur, tablette et téléphone. Sur ordinateur, dans un navigateur, Ctrl+W et Ctrl+T ferment ou ouvrent un onglet : utilisez les boutons à l'écran pour l'écran noir et le texte.
+Marche sur ordinateur, tablette et téléphone. Sur ordinateur, cliquez sur **⛶ Plein écran** : dans Chrome et Edge, tous les raccourcis de VideoPsalm marchent alors, Ctrl+W et Ctrl+T compris (pour sortir, gardez Échap appuyé). Dans les autres navigateurs, utilisez les boutons à l'écran pour l'écran noir et le texte.
 
 Textes : un extrait de « Chants d'espérance Français » et la Bible Louis Segond 1910.

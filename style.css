@@ -47,6 +47,8 @@ button { font: inherit; cursor: pointer; }
 }
 .j-score button:hover { background: #3a5194; }
 #jIndice { background: #c8964a; color: #1b1406; }
+#jPleinEcran { background: transparent; border: 1px solid #ffffff55 !important; }
+#jPleinEcran:hover { background: #ffffff1a; }
 #jIndice:hover { background: #ddb06a; }
 
 /* en bas, sur les paroles (zone 3) : jamais sur les diapositives ni les boutons de projection */
@@ -318,6 +320,7 @@ kbd { font: 600 12px "Segoe UI"; background: #eef; border: 1px solid #aab; borde
   .j-score b { font-size: 16px; }
   .j-score button { padding: 6px 11px; font-size: 13px; }
   .txt-indice { display: none; }
+  #jPleinEcran { display: none; }
   .j-scene { order: 3; flex-basis: 100%; gap: 8px; }
   .avatar { width: 36px; height: 36px; font-size: 18px; border-width: 1.5px; }
   .bulle { padding: 6px 10px; border-radius: 10px; }

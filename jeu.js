@@ -578,7 +578,7 @@ function aide() {
     <p>En haut, une personne du culte vous parle. Faites ce qu'elle demande, <b>au bon moment</b>. Chaque étape rapporte jusqu'à 100 points. On en perd quand l'assemblée voit quelque chose qu'elle ne devait pas voir, quand on est lent, ou quand on prend un indice.</p>
     <p>Les raccourcis marchent comme dans VideoPsalm : <kbd>Ctrl+P</kbd> Projeter, <kbd>Ctrl+W</kbd> écran noir, <kbd>Ctrl+T</kbd> texte, <kbd>Ctrl+D</kbd> Bouclier, <kbd>Ctrl+R</kbd> Figer, <kbd>Ctrl+F</kbd> rechercher, <kbd>Alt+R</kbd> Recueils, <kbd>Alt+B</kbd> Bibles, <kbd>Inser</kbd> Ajouter, <kbd>Échap</kbd> effacer la recherche, <kbd>F5</kbd> vidéo, <kbd>Ctrl+S</kbd> enregistrer.</p>
     <p>Sur téléphone ou tablette, tout se fait avec les boutons : la barre du bas pour la projection, les onglets Culte, Chercher et Paroles pour le reste. Touchez deux fois vite un élément de l'agenda pour l'envoyer à l'écran.</p>
-    ${APP ? "" : `<p style="color:#b5481f">Dans un navigateur, <kbd>Ctrl+W</kbd> et <kbd>Ctrl+T</kbd> ferment ou ouvrent un onglet : utilisez les boutons, ou le logiciel « Formation projection » où tous les raccourcis marchent.</p>`}`,
+    ${APP ? "" : `<p style="color:#b5481f">Dans un navigateur, <kbd>Ctrl+W</kbd> et <kbd>Ctrl+T</kbd> ferment ou ouvrent un onglet. Cliquez sur <b>⛶ Plein écran</b> en haut : dans Chrome et Edge, tous les raccourcis marchent alors comme dans VideoPsalm (pour sortir, gardez <kbd>Échap</kbd> appuyé). Sinon, utilisez les boutons à l'écran.</p>`}`,
   [["Fermer", true, afficherMenu]]);
 }
 
@@ -747,6 +747,26 @@ function appliquerHalo() {
     });
   }
 }
+
+/* ================= Plein écran (navigateur) =================
+   En plein écran, Chrome et Edge laissent la page prendre tout le clavier (Keyboard Lock) :
+   Ctrl+W et Ctrl+T vont alors au jeu au lieu de fermer ou d'ouvrir un onglet. */
+async function pleinEcran() {
+  if (document.fullscreenElement) { navigator.keyboard?.unlock?.(); await document.exitFullscreen(); return; }
+  try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); }
+  catch { toast("info", "Plein écran impossible", "Le navigateur a refusé. Utilisez les boutons à l'écran."); return; }
+  let verrou = false;
+  try { if (navigator.keyboard?.lock) { await navigator.keyboard.lock(); verrou = true; } } catch { verrou = false; }
+  toast("info", "Plein écran", verrou
+    ? "Tous les raccourcis de VideoPsalm marchent, Ctrl+W et Ctrl+T compris. Pour sortir : gardez Échap appuyé."
+    : "Ce navigateur garde Ctrl+W et Ctrl+T pour lui : utilisez les boutons à l'écran. Chrome et Edge les laissent au jeu.", 7000);
+}
+document.addEventListener("fullscreenchange", () => {
+  $("#jPleinEcran").textContent = document.fullscreenElement ? "⛶ Sortir" : "⛶ Plein écran";
+  if (!document.fullscreenElement) navigator.keyboard?.unlock?.();
+});
+$("#jPleinEcran").onclick = pleinEcran;
+if (APP || !document.documentElement.requestFullscreen) $("#jPleinEcran").hidden = true;
 
 /* ================= Téléphone ================= */
 const MOBILE = matchMedia("(max-width: 900px)");
