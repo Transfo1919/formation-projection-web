@@ -6,4 +6,6 @@ Un jeu pour s'entraîner à projeter un culte avec VideoPsalm, sans risque : cha
 
 Marche sur ordinateur, tablette et téléphone. Sur ordinateur, cliquez sur **⛶ Plein écran** : dans Chrome et Edge, tous les raccourcis de VideoPsalm marchent alors, Ctrl+W et Ctrl+T compris (pour sortir, gardez Échap appuyé). Dans les autres navigateurs, utilisez les boutons à l'écran pour l'écran noir et le texte.
 
+Avec le son, les personnes du culte parlent, le lecteur lit le verset affiché et le chœur dit les paroles sur un orgue (bouton 🔊 pour couper).
+
 Textes : un extrait de « Chants d'espérance Français » et la Bible Louis Segond 1910.

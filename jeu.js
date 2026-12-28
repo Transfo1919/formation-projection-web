@@ -403,6 +403,108 @@ function ouvrirAgenda(a) {
   maj();
 }
 
+/* ================= Son : voix de synthèse et orgue =================
+   Les voix sont celles du système (Windows, Android, iPhone) : le pasteur, le chantre, le lecteur
+   parlent ; pendant les attentes, le lecteur lit vraiment le verset affiché et le chœur « chante »
+   (voix qui dit les paroles sur un accompagnement d'orgue). L'étape suivante attend la fin. */
+const SON = { actif: localStorage.getItem("formation-son") !== "0", voix: [], parle: false };
+const VOIX_ROLE = {
+  Pasteur: { n: 0, hauteur: 0.8, vitesse: 0.95 }, Chantre: { n: 1, hauteur: 1.15, vitesse: 1.02 },
+  Lecteur: { n: 2, hauteur: 1, vitesse: 0.92 }, Responsable: { n: 1, hauteur: 1.05, vitesse: 1.05 },
+  Formateur: { n: 0, hauteur: 1, vitesse: 1 }, Chœur: { n: 1, hauteur: 1.25, vitesse: 0.82 },
+};
+function chargerVoix() {
+  if (!window.speechSynthesis) return;
+  const fr = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("fr"));
+  // les voix « naturelles » (Edge) d'abord : elles sont bien plus agréables
+  SON.voix = fr.sort((a, b) => /natural|neural/i.test(b.name) - /natural|neural/i.test(a.name));
+}
+if (window.speechSynthesis) { chargerVoix(); speechSynthesis.onvoiceschanged = chargerVoix; }
+
+function dire(texte, role, fin) {
+  texte = (texte || "").replace(/\([^)]*\)/g, "").replace(/[«»]/g, "").trim();
+  if (!SON.actif || !window.speechSynthesis || !texte) { if (fin) fin(); return; }
+  const u = new SpeechSynthesisUtterance(texte);
+  const r = VOIX_ROLE[role] || VOIX_ROLE.Formateur;
+  u.lang = "fr-FR";
+  if (SON.voix.length) u.voice = SON.voix[r.n % SON.voix.length];
+  u.pitch = r.hauteur; u.rate = r.vitesse;
+  let fini = false;
+  const terminer = () => { if (fini) return; fini = true; SON.parle = false; if (fin) fin(); };
+  u.onend = terminer; u.onerror = terminer;
+  // sécurité : certains navigateurs n'annoncent jamais la fin
+  setTimeout(terminer, 3000 + (texte.split(/\s+/).length / 2.2) * 1000 / r.vitesse * 1.6);
+  SON.parle = true;
+  speechSynthesis.speak(u);
+}
+
+const ORGUE = { ctx: null, sortie: null, minuteur: null };
+const ACCORDS = [[196, 247, 294], [262, 330, 392], [294, 370, 440], [196, 247, 294], [220, 262, 330], [262, 330, 392], [294, 370, 440], [196, 247, 392]];
+function orgue(jouer) {
+  if (!jouer || !SON.actif) {
+    clearInterval(ORGUE.minuteur); ORGUE.minuteur = null;
+    if (ORGUE.sortie) { const g = ORGUE.sortie; g.gain.setTargetAtTime(0, ORGUE.ctx.currentTime, 0.4); setTimeout(() => g.disconnect(), 2000); ORGUE.sortie = null; }
+    return;
+  }
+  if (ORGUE.minuteur) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ORGUE.ctx = ORGUE.ctx || new AC();
+  ORGUE.ctx.resume?.();
+  const c = ORGUE.ctx, g = c.createGain(), filtre = c.createBiquadFilter();
+  filtre.type = "lowpass"; filtre.frequency.value = 1400;
+  g.gain.value = 0; g.gain.setTargetAtTime(0.05, c.currentTime, 0.5);
+  filtre.connect(g); g.connect(c.destination); ORGUE.sortie = g;
+  let k = 0;
+  const accord = () => {
+    if (!ORGUE.sortie) return;
+    const t = c.currentTime;
+    for (const f of [...ACCORDS[k % ACCORDS.length], ACCORDS[k % ACCORDS.length][0] / 2]) {
+      for (const [type, mult, vol] of [["triangle", 1, 0.5], ["sine", 2, 0.18]]) {
+        const o = c.createOscillator(), e = c.createGain();
+        o.type = type; o.frequency.value = f * mult;
+        e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + 0.25); e.gain.setValueAtTime(vol, t + 2.2); e.gain.linearRampToValueAtTime(0, t + 2.6);
+        o.connect(e); e.connect(filtre); o.start(t); o.stop(t + 2.7);
+      }
+    }
+    k++;
+  };
+  accord(); ORGUE.minuteur = setInterval(accord, 2400);
+}
+
+function taire() { window.speechSynthesis?.cancel(); SON.parle = false; orgue(false); }
+
+const PRIERE = "Seigneur, nous te remercions pour ce jour et pour ta présence au milieu de nous. Bénis ce culte et chacun de nous. Amen.";
+const PREDICATION = "Mes frères et sœurs, ce matin, je voudrais vous parler de la fidélité de Dieu, qui ne change pas.";
+
+// Ce qu'on entend pendant une attente : ce qui est à l'écran, chanté ou lu
+function ambiance(e) {
+  window.speechSynthesis?.cancel();  // le geste est fait : on passe à ce qui se passe dans la salle
+  const quoi = e.chorale || "";
+  if (/prie/.test(quoi)) return dire(PRIERE, "Pasteur", () => (SON.fin = true));
+  if (/prédication/i.test(quoi)) return dire(PREDICATION, "Pasteur", () => (SON.fin = true));
+  if (/témoignage/i.test(quoi)) { orgue(true); setTimeout(() => { orgue(false); SON.fin = true; }, 6000); return; }
+  const o = sortieSalle();
+  const texte = o.t === "texte" ? o.item?.diapos[o.i]?.texte : "";
+  if (o.item?.type === "bible" && texte) return dire(texte, "Lecteur", () => (SON.fin = true));
+  if (o.item?.type === "chant" && texte) {
+    orgue(true);
+    return dire(texte.replace(/\n/g, ", "), "Chœur", () => { orgue(false); SON.fin = true; });
+  }
+  SON.fin = true;
+}
+
+function majBoutonSon() {
+  $("#jSon").textContent = SON.actif ? "🔊" : "🔇";
+  $("#jSon").title = SON.actif ? "Couper le son" : "Mettre le son (voix et orgue)";
+}
+$("#jSon").onclick = () => {
+  SON.actif = !SON.actif; localStorage.setItem("formation-son", SON.actif ? "1" : "0");
+  if (!SON.actif) { taire(); SON.fin = true; }
+  majBoutonSon();
+};
+majBoutonSon();
+
 /* ================= Le jeu ================= */
 const AVATARS = { Chantre: "🎤", Pasteur: "📖", Lecteur: "📜", Responsable: "🧑‍💼", Formateur: "🎓" };
 const J = { m: null, k: -1, etat: "repos", points: 0, max: 0, fautes: [], debut: 0, debutEtape: 0, finAttente: 0, fautesEtape: 0, indice: false, cle: null, halo: [] };
@@ -554,6 +656,7 @@ const scores = () => JSON.parse(localStorage.getItem(PRENOM_CLE) || "{}");
 const etoilesTexte = (n) => "★".repeat(n) + `<span class="vide">${"★".repeat(3 - n)}</span>`;
 
 function afficherMenu() {
+  taire();
   J.m = null; J.etat = "repos";
   const sc = scores();
   const e = $("#ecranJeu");
@@ -644,6 +747,8 @@ function etapeSuivante() {
     parler("Chantre", "", ""); $("#jDit").textContent = e.chorale || "…"; $("#jQui").textContent = "Écoutez";
     $("#jAvatar").textContent = "🎶"; $("#jBut").textContent = "Attendez le bon moment, sans toucher à l'écran.";
     $("#jAttente").classList.add("on");
+    SON.fin = !SON.actif;
+    if (SON.actif) ambiance(e);
   } else montrerEtape();
 }
 
@@ -653,6 +758,7 @@ function montrerEtape() {
   $("#jAttente").classList.remove("on");
   if (e.avant) { e.avant(); J.cle = cle(sortieSalle()); maj(); }
   parler(e.qui, e.dit, e.but);
+  orgue(false); dire(e.dit, e.qui);
   if (J.m.tuto && e.cible) J.halo = [e.cible];
   appliquerHalo();
   verifier();
@@ -707,6 +813,7 @@ function poserQuestion(e) {
 }
 
 function finMission() {
+  taire();
   J.etat = "fin";
   const ratio = J.max ? J.points / J.max : 0;
   const etoiles = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
@@ -798,7 +905,8 @@ setInterval(() => {
   if (J.etat === "attente") {
     const reste = J.finAttente - Date.now();
     $("#jAttente i").style.width = `${100 - (100 * Math.max(0, reste)) / J.dureeAttente}%`;
-    if (reste <= 0) montrerEtape();
+    // avec le son, on attend aussi la fin du chant ou de la lecture (au plus 45 s)
+    if (reste <= 0 && (SON.fin || reste < -45000)) { taire(); montrerEtape(); }
   }
   const it = S?.sortie?.item;
   if (it?.type === "video" && S.video.lecture) {
