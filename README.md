@@ -1,0 +1,9 @@
+# Formation à la projection
+
+Un jeu pour s'entraîner à projeter un culte avec VideoPsalm, sans risque : chants, lectures, écran noir, Bouclier, imprévus et dépannage, en cinq missions et un mode libre.
+
+**Jouer :** https://transfo1919.github.io/formation-projection-web/
+
+Marche sur ordinateur, tablette et téléphone. Sur ordinateur, dans un navigateur, Ctrl+W et Ctrl+T ferment ou ouvrent un onglet : utilisez les boutons à l'écran pour l'écran noir et le texte.
+
+Textes : un extrait de « Chants d'espérance Français » et la Bible Louis Segond 1910.

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1d44">
+<title>Formation à la projection · Église Bethesda</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Barre du jeu (ce qui n'existe pas dans VideoPsalm) -->
+<header id="jeu">
+  <div class="j-mission"><b id="jMission">Mode libre</b><span id="jEtape"></span></div>
+  <div class="j-scene">
+    <div class="avatar" id="jAvatar">?</div>
+    <div class="bulle">
+      <div class="qui" id="jQui"></div>
+      <div class="dit" id="jDit"></div>
+      <div class="but" id="jBut"></div>
+      <div class="attente" id="jAttente"><i></i></div>
+    </div>
+  </div>
+  <div class="j-score">
+    <div><small>Points</small><b id="jPoints">0</b></div>
+    <div><small>Temps</small><b id="jChrono">0:00</b></div>
+    <button id="jIndice" title="Montrer où cliquer (coûte des points)">💡<span class="txt-indice"> Indice</span></button>
+    <button id="jMenu">Menu</button>
+  </div>
+</header>
+<div id="toasts"></div>
+
+<!-- Le simulateur de VideoPsalm -->
+<div id="vp">
+  <div class="titre-fenetre">
+    <span class="tf-icone"></span>
+    <span id="titreAgenda">Agenda sans nom</span><span> - VideoPsalm 1.27 · simulateur de formation</span>
+    <span class="tf-boutons"><i>─</i><i>☐</i><i>✕</i></span>
+  </div>
+  <nav class="onglets-ruban">
+    <span class="actif">Texte</span><span>Arrière-plan</span><span>Message</span><span>Édition</span>
+  </nav>
+  <div class="ruban">
+    <div class="groupe"><div class="g-corps"><span class="faux-champ" style="width:110px">♫ Chant</span><span class="faux-bouton b">B</span><span class="faux-bouton i">I</span></div><div class="g-nom">Styles</div></div>
+    <div class="groupe"><div class="g-corps"><span class="faux-champ" style="width:130px">Candara</span><span class="faux-champ" style="width:50px">100</span><span class="faux-bouton">A⁺</span><span class="faux-bouton">A⁻</span></div><div class="g-nom">Police</div></div>
+    <div class="groupe"><div class="g-corps"><small>Lignes max.</small><span class="faux-champ" style="width:46px">0</span></div><div class="g-nom">Mise en page</div></div>
+    <div class="groupe"><div class="g-corps couleurs"><b>A</b><b>A</b><b>A</b><b>A</b><b>A</b></div><div class="g-nom">Couleurs</div></div>
+    <div class="groupe"><div class="g-corps"><span class="anim"></span><span class="anim"></span><span class="anim"></span><span class="anim"></span></div><div class="g-nom">Animation</div></div>
+  </div>
+
+  <main class="zones">
+    <!-- 1 Agenda -->
+    <section class="cadre" id="zAgenda">
+      <div class="cadre-titre"><span class="ic ic-agenda"></span><span id="nomAgenda">Agenda sans nom</span></div>
+      <div class="agenda-corps">
+        <ul id="agenda" class="liste"></ul>
+        <div class="agenda-boutons">
+          <button id="bOuvrir" title="Ouvrir un agenda"><span class="ic ic-dossier"></span></button>
+          <button id="bAjouterDoc" title="Ajouter un document"><span class="ic ic-plus"></span></button>
+          <button id="bEnregistrer" title="Enregistrer l'agenda (Ctrl+S)"><span class="ic ic-disquette"></span></button>
+          <button title="Copier" disabled><span class="ic ic-copie"></span></button>
+          <button id="bSupprimer" title="Supprimer"><span class="ic ic-croix"></span></button>
+        </div>
+      </div>
+      <div id="agendaVide" class="vide">Cliquez sur Ajouter dans Recueils ou Bibles,<br>ou faites glisser une image ici.</div>
+    </section>
+
+    <!-- 2 Recueils / Bibles -->
+    <section class="cadre" id="zRecherche">
+      <div class="r-entete">
+        <button id="tRecueils" class="r-onglet actif"><span class="ic ic-chant"></span>Recueils</button>
+        <button id="tBibles" class="r-onglet"><span class="ic ic-bible"></span>Bibles</button>
+        <button id="bAjouter" class="r-ajouter" title="Ajouter à l'agenda (Inser)"><span class="ic ic-plus"></span>Ajouter</button>
+      </div>
+      <div class="r-recherche">
+        <span class="loupe">⌕</span><input id="recherche" autocomplete="off" spellcheck="false" placeholder="Rechercher (Ctrl+F)"><button id="bEffacer" title="Effacer (Échap)">✕</button>
+      </div>
+      <select id="versionBible" class="r-version" hidden>
+        <option>Bible Segond 1910</option>
+        <option disabled>Bible Segond 21 (pas dans la formation)</option>
+        <option disabled>Parole de Vie (pas dans la formation)</option>
+        <option disabled>Parole Vivante (pas dans la formation)</option>
+        <option disabled>Bible en créole haïtien (pas dans la formation)</option>
+      </select>
+      <ul id="resultats" class="liste arbre"></ul>
+    </section>
+
+    <!-- 3 Paroles -->
+    <section class="cadre" id="zParoles">
+      <div class="cadre-titre"><span class="ic" id="icParoles"></span><span id="titreParoles">Aucun élément</span></div>
+      <nav class="p-onglets"><span class="actif">Paroles</span><span>Fichiers</span><span>Accords</span><span>Divers</span></nav>
+      <div class="p-champs"><label>Numéro :</label><span class="faux-champ" id="pNumero" style="width:60px"></span><label>Titre :</label><span class="faux-champ" id="pTitre" style="flex:1"></span></div>
+      <div id="paroles" class="paroles"></div>
+    </section>
+
+    <!-- 4 Diapositives + 5 boutons -->
+    <section class="cadre" id="zDiapos">
+      <div class="cadre-titre"><span class="ic" id="icDiapos"></span><span id="titreDiapos"></span></div>
+      <div class="diapos-corps">
+        <ul id="diapos" class="liste"></ul>
+        <div id="boutonsProj" class="boutons-proj">
+          <button disabled title="Caméra vidéo"><span class="ic ic-camera"></span></button>
+          <button id="bSuivant" title="Suivant"><span class="ic ic-suivant"></span></button>
+          <hr>
+          <button id="bNoir" title="Éteindre l'écran (Ctrl+W)"><span class="ic ic-lune"></span></button>
+          <button id="bTexte" title="Afficher le texte (Ctrl+T)"><span class="ic ic-texte"></span></button>
+          <button id="bBouclier" title="Bouclier (Ctrl+D)"><span class="ic ic-bouclier"></span></button>
+          <button id="bFiger" title="Figer (Ctrl+R)"><span class="ic ic-flocon"></span></button>
+          <button id="bProjeter" title="Projeter (Ctrl+P)"><span class="ic ic-projeter"></span></button>
+          <hr>
+          <button disabled title="Mode Édition (Ctrl+E)"><span class="ic ic-crayon"></span></button>
+        </div>
+      </div>
+      <div class="media">
+        <span>👁</span><span id="mTemps">0:00</span><span>⛶</span><span>↻</span><span>⏮</span>
+        <button id="bLecture" title="Lire / pause (F5)">▶</button><span>🔊</span>
+        <div class="m-barre"><i id="mProgres"></i></div>
+      </div>
+    </section>
+
+    <!-- 6 Aperçu -->
+    <section class="cadre" id="zApercu">
+      <div class="ecran" id="apercu"></div>
+      <div class="legende-apercu">Ce que voient l'assemblée, les chantres et le live</div>
+    </section>
+  </main>
+  <!-- Téléphone : barre des boutons de projection et onglets -->
+  <div id="barreMobile"></div>
+  <nav id="ongletsMobile">
+    <button data-p="culte"><span class="ic ic-agenda"></span>Culte</button>
+    <button data-p="chercher"><span class="ic ic-chant"></span>Chercher</button>
+    <button data-p="paroles"><span class="ic ic-texte"></span>Paroles</button>
+  </nav>
+</div>
+
+<!-- Fenêtres (menus, dialogues, écrans du jeu) -->
+<div id="voile" hidden></div>
+<div id="menuDeroulant" class="menu-deroulant" hidden></div>
+<div id="dialogue" class="dialogue" hidden></div>
+<div id="ecranJeu" class="ecran-jeu" hidden></div>
+
+<script src="donnees.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
